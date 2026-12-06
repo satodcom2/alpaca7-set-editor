@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>alpaca 7 設定エディタ</title>
+<style>
+  :root {
+    --bg: #eef2f4;
+    --card: #fff;
+    --ink: #1b242c;
+    --muted: #5e6d7a;
+    --line: #d5dee4;
+    --accent: #0c6b62;
+    --accent-soft: #e6f4f2;
+    --bad: #a33b32;
+    --warn: #8a5a00;
+    --shadow: 0 1px 2px rgba(20, 32, 40, .06);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Yu Gothic UI", "Segoe UI", Meiryo, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.5;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  code {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11px;
+    color: #6d7d89;
+    background: #f2f5f7;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255,255,255,.96);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .header-inner { max-width: 1120px; margin: 0 auto; padding: 12px 20px 10px; }
+  .title-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .01em; }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 8px 12px;
+    line-height: 1.2;
+  }
+  .btn:hover { border-color: #b7c6ce; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .btn.primary:hover { background: #0a5c54; }
+  .file-btn input { display: none; }
+  #filename { width: 150px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }
+  .tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  #search {
+    flex: 1 1 220px;
+    min-width: 180px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: #fff;
+  }
+  .check { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { background: var(--accent-soft); color: #0c564f; border-radius: 99px; padding: 2px 10px; font-size: 12px; }
+  .chip b { font-weight: 700; }
+  .layout { max-width: 1120px; margin: 0 auto; padding: 16px 20px 48px; display: grid; grid-template-columns: 196px 1fr; gap: 18px; align-items: start; }
+  nav { position: sticky; top: 148px; display: flex; flex-direction: column; gap: 2px; }
+  nav button {
+    text-align: left;
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  nav button.is-hidden { display: none; }
+  nav button .n { font-variant-numeric: tabular-nums; font-size: 12px; }
+  main { min-width: 0; }
+  .note {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    color: var(--muted);
+    font-size: 13px;
+    box-shadow: var(--shadow);
+  }
+  .note strong { color: var(--ink); font-weight: 700; }
+  #banner {
+    background: #fff6f5;
+    border: 1px solid #f0c9c5;
+    color: var(--bad);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  #banner[hidden] { display: none; }
+  #banner button.link { border: 0; background: none; color: var(--bad); text-decoration: underline; padding: 0 4px; }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    scroll-margin-top: 158px;
+  }
+  .section.is-hidden { display: none; }
+  .section h2 { margin: 0; font-size: 16px; }
+  .lead { margin: 4px 0 12px; color: var(--muted); font-size: 13px; }
+  .status { margin: -6px 0 12px; color: var(--accent); font-size: 13px; font-weight: 700; }
+  .status:empty { display: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .field { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+  .field.wide { grid-column: 1 / -1; }
+  .field.is-hidden { display: none; }
+  .field.dirty { box-shadow: inset 3px 0 0 var(--accent); }
+  .field.invalid { box-shadow: inset 3px 0 0 var(--bad); background: #fff8f7; }
+  .field.idle { background: #f7f8f9; }
+  .label-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+  .label-row label, .label-row .lab { font-size: 13px; font-weight: 700; }
+  .help, .live { font-size: 12px; margin: 6px 0 0; }
+  .help { color: var(--muted); }
+  .live { color: #0c564f; }
+  .live:empty { display: none; }
+  .field-reset { display: none; margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; font-size: 12px; }
+  .field.dirty .field-reset { display: inline; }
+  .badge { display: inline-block; margin-top: 6px; font-size: 11px; border-radius: 99px; padding: 2px 8px; }
+  .badge[hidden] { display: none !important; }
+  .badge.idle-badge { color: var(--warn); background: #fff6e5; }
+  .badge.unused-badge { color: #5e6d7a; background: #eef2f4; }
+  .h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13px; color: var(--muted); font-weight: 700; }
+  .h3.is-hidden { display: none; }
+  input[type="number"], input[type="text"], select {
+    width: 100%;
+    border: 1px solid #c9d4db;
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  input:focus, select:focus, #search:focus, #filename:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; }
+  .choice { position: relative; display: grid; grid-template-columns: 16px 1fr; gap: 8px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; background: #fff; }
+  .choice input { width: 16px; height: 16px; margin: 3px 0 0; }
+  .choice .t { display: block; font-weight: 700; font-size: 14px; }
+  .choice small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; font-weight: 400; }
+  @keyframes reveal { from { background: #e7f6f3; } to { background: #fff; } }
+  .section.just-shown { animation: reveal 1.1s ease; }
+  .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .choice:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .track { width: 40px; height: 22px; background: #c5d0d6; border-radius: 99px; position: relative; }
+  .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform .15s; }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(18px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .color-row { display: flex; gap: 8px; align-items: center; }
+  input[type="color"] { width: 42px; height: 36px; padding: 2px; border: 1px solid #c9d4db; border-radius: 8px; background: #fff; }
+  .hex { font-family: Consolas, monospace; }
+  .mql { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  #empty { display: none; padding: 28px 8px; text-align: center; color: var(--muted); }
+  #empty.show { display: block; }
+  details.preview { margin-top: 8px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  details.preview pre {
+    margin: 8px 0 0;
+    max-height: 280px;
+    overflow: auto;
+    background: #f6f8f9;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  #drop {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(12, 107, 98, .16);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: var(--accent);
+  }
+  #drop[hidden] { display: none; }
+  #toast {
+    position: fixed; right: 16px; bottom: 16px; z-index: 30;
+    background: #1b242c; color: #fff; border-radius: 10px;
+    padding: 12px 14px; max-width: min(420px, calc(100% - 32px));
+    opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: none; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: sticky; top: 132px; flex-direction: row; overflow-x: auto; background: rgba(238,242,244,.95); padding: 4px 0; z-index: 15; }
+    nav button { white-space: nowrap; }
+    .section { scroll-margin-top: 200px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .track::after { transition: none; }
+    .section.just-shown { animation: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="title-row">
+      <div>
+        <h1>alpaca 7 設定エディタ</h1>
+        <p class="sub"><span id="count">119</span>項目 · 初期値から <span id="dirty">0</span> 件変更 · このブラウザに自動で残します</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="btn-demo">試す設定例</button>
+        <button type="button" class="btn" id="btn-reset">初期値</button>
+        <label class="btn file-btn">読み込む<input type="file" id="file" accept=".set,.txt,text/plain"></label>
+        <input id="filename" value="alpaca_7.set" aria-label="保存するファイル名" spellcheck="false">
+        <button type="button" class="btn primary" id="btn-save">SETを保存</button>
+      </div>
+    </div>
+    <div class="tools">
+      <input id="search" type="search" placeholder="項目名や変数名で検索" aria-label="設定項目を検索" spellcheck="false">
+      <label class="check"><input type="checkbox" id="show-all">使わない項目も表示</label>
+      <label class="check"><input type="checkbox" id="changed-only">変更した項目だけ</label>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav" aria-label="設定の区分"></nav>
+  <main>
+    <div class="note">
+      <strong>保存した .set は、MT5 の EA 設定 → パラメータ → 読み込み で使います。</strong>
+      文字コードは MT5 と同じ UTF-16 です。ダウンロードしたファイルをメモ帳で保存し直すと、読めなくなることがあります。
+      既存の .set は「読み込む」か、このページへドロップして編集できます。
+    </div>
+    <div id="banner" hidden></div>
+    <div id="sections"></div>
+    <p id="empty">表示できる項目がありません。検索を消すか、「使わない項目も表示」をオンにしてください。</p>
+    <details class="preview" id="preview">
+      <summary>SETファイルの中身を見る</summary>
+      <pre id="preview-body"></pre>
+    </details>
+  </main>
+</div>
+<div id="drop" hidden>ここに .set をドロップして読み込みます</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  "use strict";
+
+  const SECTIONS = [
+    { id: "basic", title: "基本", lead: "注文の番号、コメント、テスターで最初に入る方向です。" },
+    { id: "lot", title: "最初のロット", lead: "最初の1本の大きさです。2本目以降の増やし方は次の欄です。" },
+    { id: "nanpin", title: "ナンピンのロット", lead: "2本目以降のロットです。最初の成行には使いません。" },
+    { id: "step", title: "ナンピンの間隔", lead: "次の注文を置く間隔です。等幅・変則・時間のどれか一つが働きます。" },
+    { id: "time", title: "時間モード", lead: "間隔を「時間」にしたとき、秒数で追加します。" },
+    { id: "exit", title: "利確と方向", lead: "まとめて決済する条件と、そのあとの売買方向です。" },
+    { id: "trail", title: "トレイリング", lead: "利益が乗ってから利確位置を追います。オンのあいだ、利確判定金額は使いません。" },
+    { id: "sl", title: "ストップロス", lead: "損失側でまとめて決済する条件です。選んだ方式だけが働きます。" },
+    { id: "adjust", title: "自動調整", lead: "変則モードのとき、時間帯・値動き・指標でナンピン幅に倍率を掛けます。" },
+    { id: "display", title: "チャート表示", lead: "ボタンの位置と、チャート上のライン・文字です。" }
+  ];
+
+  const LOT_ORDS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+  const STEP_ORDS = ["1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH", "9TH", "10TH"];
+  const JP = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+  const stepMode = (n) => ({ key: "nanpin_step_mode", in: [n] });
+  const all = (...rules) => ({ all: rules });
+
+  const FIELDS = [];
+  function add(section, spec) {
+    spec.section = section;
+    spec.kind = "input";
+    if (spec.type === "int" && spec.step == null) spec.step = 1;
+    if (spec.type === "double" && spec.step == null) spec.step = 0.01;
+    FIELDS.push(spec);
+  }
+  function head(section, text, group) {
+    FIELDS.push({ kind: "heading", section: section, text: text, group: group });
+  }
+  function cards(options) {
+    return { type: "enum", widget: "cards", wide: true, options: options };
+  }
+
+  add("basic", {
+    name: "TEST_TYPE", type: "enum", label: "テスト時の初回エントリー方法",
+    help: "ストラテジーテスターで動かしたときだけ使われます。",
+    def: 0,
+    options: [
+      { v: 0, id: "t_nomal", label: "ボタンでエントリー" },
+      { v: 1, id: "t_long", label: "自動でロングでエントリー" },
+      { v: 2, id: "t_short", label: "自動でショートでエントリー" }
+    ]
+  });
+  add("basic", { name: "MAGIC_NO", type: "int", label: "マジックナンバー", help: "同じ通貨ペアで別のEAと重ねるときは、番号を変えます。", def: 1000 });
+  add("basic", { name: "SLIP", type: "int", label: "許容スリッページ", help: "バージョン 4.08 では注文に使っていません。セットファイルには保存されます。", def: 10 });
+  add("basic", { name: "COMMENT", type: "string", label: "コメント", wide: true, def: "satod0314_2" });
+
+  add("lot", Object.assign(cards([
+    { v: 0, id: "lot_type_auto", label: "逆数", short: "逆数", note: "残高 ÷ N" },
+    { v: 1, id: "lot_type_kotei", label: "固定", short: "固定", note: "ロット数を指定" },
+    { v: 2, id: "lot_type_sisu", label: "指数", short: "指数", note: "残高の三乗根 ÷ N" },
+    { v: 3, id: "lot_type_percent", label: "残高%", short: "残高%", note: "残高 × 値 ÷ 10000" }
+  ]), { name: "lot_type", label: "ロットモード", def: 1 }));
+  add("lot", { name: "BAI", type: "int", label: "逆数計算　N設定", help: "ロット = 残高 ÷ N。初期値なら残高 10,000 で 0.01 ロットです。", def: 1000000, when: { key: "lot_type", in: [0] } });
+  add("lot", { name: "LOTS", type: "double", label: "ロット固定値設定", def: 0.01, step: 0.01, when: { key: "lot_type", in: [1] } });
+  add("lot", { name: "SISU_BAI", type: "int", label: "指数計算N設定", help: "ロット = 残高の三乗根 ÷ N。", def: 55, when: { key: "lot_type", in: [2] } });
+  add("lot", { name: "BALANCE_PERCENT", type: "double", label: "残高パーセント (0.0001%～100%)", help: "ロット = 残高 × この値 ÷ 10000。1 なら残高 10,000 で 1 ロットです。", def: 1, step: 0.1, when: { key: "lot_type", in: [3] } });
+
+  add("nanpin", Object.assign(cards([
+    { v: 0, id: "nanpin_mode_bai", label: "等倍", short: "等倍", note: "毎回掛ける" },
+    { v: 1, id: "nanpin_mode_sa", label: "等差", short: "等差", note: "毎回足す" },
+    { v: 2, id: "nanpin_mode_individual", label: "個別", short: "個別", note: "回数ごとに指定" }
+  ]), { name: "nanpin_mode", label: "ナンピンモード", def: 1 }));
+  add("nanpin", { name: "nanpin_bai", type: "double", label: "ナンピンロット倍率(等倍モード)", help: "1回前のロットにこの数を掛けます。1 なら増えません。", def: 1, step: 0.1, when: { key: "nanpin_mode", in: [0] } });
+  add("nanpin", { name: "nanpin_sa", type: "double", label: "ナンピンロット差(等差モード)", help: "1回前のロットにこの数を足します。", def: 0.01, step: 0.01, when: { key: "nanpin_mode", in: [1] } });
+  head("nanpin", "回数ごとのロット", "ind-lot");
+  LOT_ORDS.forEach(function (ord, i) {
+    add("nanpin", {
+      name: "nanpin_lot_" + ord,
+      type: "double",
+      label: "個別:" + JP[i] + "回目ナンピンロット",
+      def: Math.round((0.02 + i * 0.01) * 100) / 100,
+      step: 0.01,
+      group: "ind-lot",
+      when: { key: "nanpin_mode", in: [2] }
+    });
+  });
+  [
+    ["nanpin_lot_11_20", "個別:11〜20回目ナンピンロット"],
+    ["nanpin_lot_21_30", "個別:21〜30回目ナンピンロット"],
+    ["nanpin_lot_31_40", "個別:31〜40回目ナンピンロット"],
+    ["nanpin_lot_41_50", "個別:41〜50回目ナンピンロット"],
+    ["nanpin_lot_51", "個別:51回目以降ナンピンロット"]
+  ].forEach(function (row) {
+    add("nanpin", { name: row[0], type: "double", label: row[1], def: 0.11, step: 0.01, group: "ind-lot", when: { key: "nanpin_mode", in: [2] } });
+  });
+
+  add("step", Object.assign(cards([
+    { v: 0, id: "nanpin_step_equal", label: "等幅", short: "等幅", note: "同じpips間隔" },
+    { v: 1, id: "nanpin_step_variable", label: "変則", short: "変則", note: "回数ごとにpips" },
+    { v: 2, id: "nanpin_step_time", label: "時間", short: "時間", note: "秒数で追加" }
+  ]), { name: "nanpin_step_mode", label: "ナンピン幅モード", def: 0 }));
+  add("step", { name: "NANPIN_STEP", type: "double", label: "等幅ナンピン幅(pips)", def: 10, step: 1, when: stepMode(0) });
+  add("step", Object.assign(cards([
+    { v: 0, id: "variable_reentry_limit", label: "指値", short: "指値", note: "初期建値からの幅" },
+    { v: 1, id: "variable_reentry_market", label: "成行", short: "成行", note: "決済後すぐに入る" }
+  ]), { name: "VARIABLE_REENTRY_MODE", label: "変則:決済後の次エントリー方法", def: 0, when: stepMode(1) }));
+  add("step", {
+    name: "NANPIN_STEP_ENTRY", type: "double", label: "変則:初期エントリーからのレート幅(pips)",
+    help: "決済したあと、最初の建値からこの幅の位置に指値を置きます。",
+    def: 5, step: 1,
+    when: all(stepMode(1), { key: "VARIABLE_REENTRY_MODE", in: [0] })
+  });
+  head("step", "回数ごとの幅", "var-step");
+  STEP_ORDS.forEach(function (ord, i) {
+    add("step", {
+      name: "NANPIN_STEP_" + ord,
+      type: "double",
+      label: i === 0 ? "変則:1回目ナンピンまでの幅(pips)" : "変則:" + JP[i] + "回目ナンピンの幅(pips)",
+      def: i === 0 ? 8 : 12,
+      step: 1,
+      group: "var-step",
+      when: stepMode(1)
+    });
+  });
+  [
+    ["NANPIN_STEP_11_20", "変則:11〜20回目のナンピン幅(pips)"],
+    ["NANPIN_STEP_21_30", "変則:21〜30回目のナンピン幅(pips)"],
+    ["NANPIN_STEP_31_40", "変則:31〜40回目のナンピン幅(pips)"],
+    ["NANPIN_STEP_41_50", "変則:41〜50回目のナンピン幅(pips)"],
+    ["NANPIN_STEP_51", "変則:51回目以降のナンピン幅(pips)"]
+  ].forEach(function (row) {
+    add("step", { name: row[0], type: "double", label: row[1], def: 12, step: 1, group: "var-step", when: stepMode(1) });
+  });
+  add("step", { name: "NANPIN_RECHECK_SEC", type: "int", label: "変則:指値リセット判定時間(秒)(0で無効)", help: "0 で無効。指値が残っているとき、この秒数が経つと置き直します。", def: 30, when: stepMode(1) });
+  add("step", { name: "NANPIN_CNT", type: "int", label: "ナンピン回数", help: "最初の成行のあとに、何本まで追加するかです。", def: 3 });
+
+  add("time", Object.assign(cards([
+    { v: 0, id: "time_interval_equal", label: "等間隔", short: "等間隔", note: "毎回同じ秒数" },
+    { v: 1, id: "time_interval_variable", label: "変速", short: "変速", note: "回数ごとに秒数" }
+  ]), { name: "TIME_INTERVAL_MODE", label: "間隔モード", def: 0, when: stepMode(2) }));
+  add("time", Object.assign(cards([
+    { v: 0, id: "time_reentry_delay", label: "指定時間後", short: "時間後", note: "待ってから入る" },
+    { v: 1, id: "time_reentry_market", label: "すぐに成行", short: "成行", note: "決済後すぐ入る" }
+  ]), { name: "TIME_REENTRY_MODE", label: "決済後の次エントリー方法", def: 0, when: stepMode(2) }));
+  add("time", { name: "TIME_SKIP_WHEN_PROFIT", type: "bool", label: "損益プラスのときナンピンを見送る", def: true, when: stepMode(2) });
+  add("time", { name: "TIME_STEP", type: "int", label: "等間隔の秒数", def: 60, when: all(stepMode(2), { key: "TIME_INTERVAL_MODE", in: [0] }) });
+  add("time", { name: "TIME_STEP_ENTRY", type: "int", label: "初期エントリーまでの秒数", help: "利確後に、この秒数待ってから次の最初の1本を入れます。", def: 30, when: all(stepMode(2), { key: "TIME_REENTRY_MODE", in: [0] }) });
+  head("time", "変速の秒数", "time-var");
+  STEP_ORDS.forEach(function (ord, i) {
+    add("time", {
+      name: "TIME_STEP_" + ord,
+      type: "int",
+      label: i === 0 ? "変速:1回目ナンピンまでの秒数" : "変速:" + JP[i] + "回目ナンピンの秒数",
+      def: 60 + i * 30,
+      group: "time-var",
+      when: all(stepMode(2), { key: "TIME_INTERVAL_MODE", in: [1] })
+    });
+  });
+  [
+    ["TIME_STEP_11_20", "変速:11〜20回目のナンピン秒数"],
+    ["TIME_STEP_21_30", "変速:21〜30回目のナンピン秒数"],
+    ["TIME_STEP_31_40", "変速:31〜40回目のナンピン秒数"],
+    ["TIME_STEP_41_50", "変速:41〜50回目のナンピン秒数"],
+    ["TIME_STEP_51", "変速:51回目以降のナンピン秒数"]
+  ].forEach(function (row) {
+    add("time", { name: row[0], type: "int", label: row[1], def: 330, group: "time-var", when: all(stepMode(2), { key: "TIME_INTERVAL_MODE", in: [1] }) });
+  });
+
+  add("exit", { name: "entry_cnt", type: "int", label: "連続エントリー回数(マイナス値で制限なし)", help: "0 で利確後の自動エントリーなし。マイナスで無制限です。", def: -1 });
+  add("exit", {
+    name: "CHECK_SEC", type: "int", label: "利確判定時間(秒)",
+    help: "トレイリングがオフのとき、最初の建玉からこの秒数後に利確を見ます。",
+    def: 5, idleWhen: { key: "TraillingStop", eq: true }, idleText: "トレイリングがオンのあいだは使われません"
+  });
+  add("exit", {
+    name: "PROFIT", type: "int", label: "利確判定金額",
+    help: "トレイリングがオフのとき、合計損益がこの金額以上で決済します。",
+    def: 120, idleWhen: { key: "TraillingStop", eq: true }, idleText: "トレイリングがオンのあいだは使われません"
+  });
+  add("exit", Object.assign(cards([
+    { v: 0, id: "entry_type_line", label: "ライン", short: "ライン", note: "レートで売買を分ける" },
+    { v: 1, id: "entry_type_kougo", label: "交互", short: "交互", note: "決済のたびに反転" }
+  ]), { name: "entry_type", label: "エントリーモード", def: 0 }));
+  add("exit", { name: "SHORT_ONLY", type: "double", label: "ショートのみのレート(エントリーモード ライン)", help: "価格がこのレート以上のときは売りだけにします。", def: 100000000, step: 0.001, when: { key: "entry_type", in: [0] } });
+  add("exit", { name: "LONG_ONLY", type: "double", label: "ロングのみのレート(エントリーモード ライン)", help: "価格がこのレート以下のときは買いだけにします。", def: 0, step: 0.001, when: { key: "entry_type", in: [0] } });
+
+  add("trail", { name: "TraillingStop", type: "bool", label: "トレイリングストップ機能", def: true });
+  add("trail", { name: "Trail_StartProfit", type: "double", label: "トレイル開始利益額", help: "合計損益がこの金額以上になってから、追従を始めます。", def: 120, step: 1, when: { key: "TraillingStop", eq: true } });
+  add("trail", { name: "Trail_AdditionalProfit", type: "double", label: "２回目ポジション以降の追加利益額", def: 60, step: 1, when: { key: "TraillingStop", eq: true } });
+  add("trail", { name: "Trail_TrailProfit", type: "double", label: "トレイル幅（利益金額減少%）", help: "含み益の最大値から、この割合だけ減ったら決済します。", def: 10, step: 1, when: { key: "TraillingStop", eq: true } });
+
+  add("sl", Object.assign(cards([
+    { v: 0, id: "sl_mode_none", label: "なし", short: "なし", note: "損切りしない" },
+    { v: 1, id: "sl_mode_amount", label: "合計金額", short: "金額", note: "含み損の合計" },
+    { v: 2, id: "sl_mode_equity", label: "有効証拠金", short: "証拠金", note: "金額を下回ったら" },
+    { v: 3, id: "sl_mode_pips", label: "レート幅", short: "pips", note: "最初の建値から" },
+    { v: 4, id: "sl_mode_equity_percent", label: "自動ロスカット", short: "ロスカット", note: "残高に対する%" }
+  ]), { name: "SL_Mode", label: "ストップロスモード", def: 0 }));
+  add("sl", { name: "SL_Amount", type: "double", label: "SL:損失金額(口座通貨)", help: "含み損益の合計が、この金額のマイナスに達したら決済します。", def: 10000, step: 1, when: { key: "SL_Mode", in: [1] } });
+  add("sl", { name: "SL_Equity", type: "double", label: "SL:有効証拠金がこの金額以下で決済", def: 50000, step: 1, when: { key: "SL_Mode", in: [2] } });
+  add("sl", { name: "SL_Pips", type: "double", label: "SL:レート幅(pips)", help: "最初の建値から、このpips逆行したら決済します。", def: 100, step: 1, when: { key: "SL_Mode", in: [3] } });
+  add("sl", { name: "SL_EquityPercent", type: "double", label: "SL:自動ロスカット 有効証拠金が残高の何%以下で決済", def: 50, step: 0.1, when: { key: "SL_Mode", in: [4] } });
+  add("sl", { name: "SL_AutoLossCutContinue", type: "bool", label: "SL:自動ロスカット後に自動エントリーを継続する", def: false, when: { key: "SL_Mode", in: [4] } });
+
+  add("adjust", { name: "TimeZoneStep", type: "bool", label: "時間帯別ナンピン幅(変則モード専用)", def: false, when: stepMode(1) });
+  head("adjust", "時間帯の倍率", "tz");
+  add("adjust", { name: "TZ_London_Multi", type: "double", label: "ロンドン時間の倍率", def: 1.5, step: 0.1, group: "tz", when: all(stepMode(1), { key: "TimeZoneStep", eq: true }) });
+  add("adjust", { name: "TZ_NY_Multi", type: "double", label: "ニューヨーク時間の倍率", def: 2, step: 0.1, group: "tz", when: all(stepMode(1), { key: "TimeZoneStep", eq: true }) });
+  add("adjust", { name: "IsSummerTime", type: "bool", label: "夏時間(true=夏時間, false=冬時間)", def: true, group: "tz", when: all(stepMode(1), { key: "TimeZoneStep", eq: true }) });
+  add("adjust", { name: "AutoVolatilityStep", type: "bool", label: "ボラティリティ自動調整(変則モード専用)", def: false, when: stepMode(1) });
+  head("adjust", "ボラティリティ", "vol");
+  add("adjust", { name: "VolatilityPeriodMin", type: "int", label: "計測期間(分)", def: 60, group: "vol", when: all(stepMode(1), { key: "AutoVolatilityStep", eq: true }) });
+  add("adjust", { name: "VolatilityBasePips", type: "double", label: "基準ボラティリティ(pips) この値で倍率1.0", def: 15, step: 1, group: "vol", when: all(stepMode(1), { key: "AutoVolatilityStep", eq: true }) });
+  add("adjust", { name: "VolatilityMinMulti", type: "double", label: "最小倍率", def: 0.5, step: 0.1, group: "vol", when: all(stepMode(1), { key: "AutoVolatilityStep", eq: true }) });
+  add("adjust", { name: "VolatilityMaxMulti", type: "double", label: "最大倍率", def: 3, step: 0.1, group: "vol", when: all(stepMode(1), { key: "AutoVolatilityStep", eq: true }) });
+  add("adjust", { name: "VolatilityRecalcSec", type: "int", label: "再計算間隔(秒)", def: 60, group: "vol", when: all(stepMode(1), { key: "AutoVolatilityStep", eq: true }) });
+  add("adjust", { name: "NewsFilter", type: "bool", label: "経済指標フィルタ(変則モード専用)", def: false, when: stepMode(1) });
+  head("adjust", "経済指標", "news");
+  add("adjust", { name: "NewsBeforeMin", type: "int", label: "指標の何分前から幅を拡大", def: 60, group: "news", when: all(stepMode(1), { key: "NewsFilter", eq: true }) });
+  add("adjust", { name: "NewsAfterMin", type: "int", label: "指標の何分後に通常に戻す", def: 15, group: "news", when: all(stepMode(1), { key: "NewsFilter", eq: true }) });
+  add("adjust", { name: "NewsMultiplier", type: "double", label: "指標前後のナンピン幅倍率", def: 2.5, step: 0.1, group: "news", when: all(stepMode(1), { key: "NewsFilter", eq: true }) });
+
+  const lineMode = [
+    { v: 0, id: "close_plan_display_none", label: "表示しない" },
+    { v: 1, id: "close_plan_display_text", label: "数値で表示" },
+    { v: 2, id: "close_plan_display_line", label: "チャート上にラインで表示" }
+  ];
+  const avgMode = [
+    { v: 0, id: "avg_display_none", label: "表示しない" },
+    { v: 1, id: "avg_display_text", label: "数値でチャート上部に表示" },
+    { v: 2, id: "avg_display_line", label: "チャート上にラインで表示" }
+  ];
+  const totalMode = [
+    { v: 0, id: "total_profit_display_none", label: "表示しない" },
+    { v: 1, id: "total_profit_display_topleft", label: "左上に表示" },
+    { v: 2, id: "total_profit_display_topright", label: "右上に表示" },
+    { v: 3, id: "total_profit_display_bottomleft", label: "左下に表示" },
+    { v: 4, id: "total_profit_display_bottomright", label: "右下に表示" }
+  ];
+  add("display", { name: "button_x", type: "int", label: "エントリーボタンの横位置", def: 10 });
+  add("display", { name: "button_y", type: "int", label: "エントリーボタンの縦位置", def: 20 });
+  add("display", { name: "button_x2", type: "int", label: "決済ボタンの横位置", def: 10 });
+  add("display", { name: "button_y2", type: "int", label: "決済ボタンの縦位置", def: 100 });
+  add("display", { name: "SlLineDisplayMode", type: "enum", label: "ロスカットラインの表示", def: 2, options: lineMode });
+  add("display", { name: "SlLineColor", type: "color", colorName: "clrOrangeRed", label: "ロスカットラインの色", def: "#ff4500", when: { key: "SlLineDisplayMode", in: [2] } });
+  add("display", { name: "AvgDisplayMode", type: "enum", label: "平均レート表示モード", def: 0, options: avgMode });
+  add("display", { name: "AvgLineColor", type: "color", colorName: "clrYellow", label: "平均レートラインの色", def: "#ffff00", when: { key: "AvgDisplayMode", in: [2] } });
+  add("display", { name: "ClosePlanDisplayMode", type: "enum", label: "決済予定の表示", def: 2, options: lineMode.map(function (o) { return Object.assign({}, o); }) });
+  add("display", { name: "ClosePlanColor", type: "color", colorName: "clrDeepSkyBlue", label: "決済予定ラインの色", def: "#00bfff", when: { key: "ClosePlanDisplayMode", in: [2] } });
+  add("display", { name: "ShowPositionProfit", type: "bool", label: "各ポジションの損益額をチャート上に表示", def: true });
+  add("display", { name: "PositionProfitColorPlus", type: "color", colorName: "clrLime", label: "ポジション損益額の色(プラス)", def: "#00ff00", when: { key: "ShowPositionProfit", eq: true } });
+  add("display", { name: "PositionProfitColorMinus", type: "color", colorName: "clrTomato", label: "ポジション損益額の色(マイナス)", def: "#ff6347", when: { key: "ShowPositionProfit", eq: true } });
+  add("display", { name: "PositionProfitFontSize", type: "int", label: "ポジション損益額のフォントサイズ", def: 9, when: { key: "ShowPositionProfit", eq: true } });
+  add("display", { name: "ShowPositionTPSLLine", type: "bool", label: "各ポジションのTP/SLラインを常時表示", help: "EAは決済指値を付けません。自分でTP/SLを付けたときだけ線が出ます。", def: true });
+  add("display", { name: "PositionTPLineColor", type: "color", colorName: "clrLimeGreen", label: "TPラインの色", def: "#32cd32", when: { key: "ShowPositionTPSLLine", eq: true } });
+  add("display", { name: "PositionSLLineColor", type: "color", colorName: "clrCrimson", label: "SLラインの色", def: "#dc143c", when: { key: "ShowPositionTPSLLine", eq: true } });
+  add("display", { name: "TotalProfitDisplayMode", type: "enum", label: "合計損益額の表示位置", def: 1, options: totalMode });
+  add("display", { name: "TotalProfitColorPlus", type: "color", colorName: "clrLime", label: "合計損益額の色(プラス)", def: "#00ff00", when: { not: { key: "TotalProfitDisplayMode", in: [0] } } });
+  add("display", { name: "TotalProfitColorMinus", type: "color", colorName: "clrTomato", label: "合計損益額の色(マイナス)", def: "#ff6347", when: { not: { key: "TotalProfitDisplayMode", in: [0] } } });
+  add("display", { name: "TotalProfitFontSize", type: "int", label: "合計損益額のフォントサイズ", def: 12, when: { not: { key: "TotalProfitDisplayMode", in: [0] } } });
+
+  const byName = new Map();
+  FIELDS.forEach(function (f) { if (f.kind !== "heading") byName.set(f.name, f); });
+
+  const CLR = {};
+  function rememberColor(name, hex) { CLR[name] = hexToMql(hex); }
+  FIELDS.forEach(function (f) { if (f.colorName) rememberColor(f.colorName, f.def); });
+
+  const values = {};
+  function resetValues() {
+    FIELDS.forEach(function (f) { if (f.kind !== "heading") values[f.name] = f.def; });
+  }
+  resetValues();
+
+  const STORE_KEY = "alpaca7-set-editor-4.08";
+
+  function hexToMql(hex) {
+    const n = parseInt(String(hex).slice(1), 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return (b << 16) | (g << 8) | r;
+  }
+  function mqlToHex(mql) {
+    const n = Number(mql) >>> 0;
+    const r = n & 255;
+    const g = (n >> 8) & 255;
+    const b = (n >> 16) & 255;
+    return "#" + [r, g, b].map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+  }
+  function formatDouble(n) {
+    if (!Number.isFinite(n)) return null;
+    let s = n.toFixed(8);
+    const neg = s.charAt(0) === "-";
+    if (neg) s = s.slice(1);
+    s = s.replace(/\.?0+$/, "");
+    if (s === "") s = "0";
+    return neg && s !== "0" ? "-" + s : s;
+  }
+  function matchRule(rule, src) {
+    if (!rule) return true;
+    if (rule.all) return rule.all.every(function (r) { return matchRule(r, src); });
+    if (rule.not) return !matchRule(rule.not, src);
+    const cur = src[rule.key];
+    if (rule.in) return rule.in.some(function (x) { return x === cur; });
+    if (Object.prototype.hasOwnProperty.call(rule, "eq")) return cur === rule.eq;
+    return true;
+  }
+  function isInvalid(field) {
+    const v = values[field.name];
+    if (field.type === "int") return !Number.isInteger(v);
+    if (field.type === "double") return !Number.isFinite(v);
+    if (field.type === "color") return !/^#[0-9a-f]{6}$/.test(v || "");
+    if (field.type === "enum") return !field.options.some(function (o) { return o.v === v; });
+    return false;
+  }
+  function isDirty(field) {
+    if (!field || field.kind === "heading") return false;
+    const v = values[field.name];
+    if (field.type === "color") return String(v).toLowerCase() !== String(field.def).toLowerCase();
+    return v !== field.def;
+  }
+  function optionLabel(field) {
+    const o = field.options && field.options.find(function (x) { return x.v === values[field.name]; });
+    return o ? (o.short || o.label) : "?";
+  }
+  function lineFor(field) {
+    const name = field.name;
+    const v = values[name];
+    if (field.type === "string") return name + "=" + String(v).replace(/[\r\n]/g, "");
+    if (field.type === "bool") return name + "=" + (v ? "true" : "false") + "||false||0||true||N";
+    if (field.type === "enum") {
+      const max = field.options[field.options.length - 1].v;
+      return name + "=" + v + "||0||1||" + max + "||N";
+    }
+    if (field.type === "color") return name + "=" + hexToMql(v) + "||0||0||16777215||N";
+    if (field.type === "int") return name + "=" + v + "||" + v + "||1||" + v + "||N";
+    const s = formatDouble(v);
+    return name + "=" + s + "||" + s + "||0.01||" + s + "||N";
+  }
+  function buildSetText() {
+    const errors = [];
+    const lines = [
+      "; alpaca_7 入力パラメータ  version 4.08",
+      "; MT5のEA設定 → パラメータ → 読み込み で使います。",
+      "; 文字コードは UTF-16 です。メモ帳で保存し直さないでください。",
+      ";"
+    ];
+    FIELDS.forEach(function (field) {
+      if (field.kind === "heading") return;
+      if (isInvalid(field)) { errors.push(field); return; }
+      lines.push(lineFor(field));
+    });
+    return { text: lines.join("\r\n") + "\r\n", errors: errors };
+  }
+  function parseSet(text) {
+    const out = {};
+    String(text).split(/\r?\n/).forEach(function (raw) {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.charAt(0) === ";" || trimmed.charAt(0) === "#") return;
+      const eq = raw.indexOf("=");
+      if (eq < 1) return;
+      const name = raw.slice(0, eq).trim();
+      if (!name || name.indexOf(",") >= 0) return;
+      let value = raw.slice(eq + 1);
+      const bar = value.indexOf("||");
+      if (bar >= 0) value = value.slice(0, bar);
+      out[name] = value.trim();
+    });
+    return out;
+  }
+  function isErr(x) { return !!x && typeof x === "object" && x.error; }
+  function coerceFile(field, raw) {
+    const s = String(raw).trim();
+    if (field.type === "string") {
+      if (s.length >= 2 && s.charAt(0) === '"' && s.charAt(s.length - 1) === '"') return s.slice(1, -1);
+      return s;
+    }
+    if (field.type === "bool") {
+      if (/^(true|1)$/i.test(s)) return true;
+      if (/^(false|0)$/i.test(s)) return false;
+      return { error: true };
+    }
+    if (field.type === "enum") {
+      if (/^-?\d+$/.test(s)) {
+        const n = Number(s);
+        if (field.options.some(function (o) { return o.v === n; })) return n;
+      }
+      const found = field.options.find(function (o) { return o.id === s; });
+      if (found) return found.v;
+      return { error: true };
+    }
+    if (field.type === "color") {
+      if (/^\d+$/.test(s)) {
+        const n = Number(s);
+        if (n >= 0 && n <= 0xFFFFFF) return mqlToHex(n);
+      }
+      if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+      const key = Object.keys(CLR).find(function (k) { return k.toLowerCase() === s.toLowerCase(); });
+      if (key) return mqlToHex(CLR[key]);
+      return { error: true };
+    }
+    const n = Number(s);
+    if (!Number.isFinite(n)) return { error: true };
+    if (field.type === "int" && !Number.isInteger(n)) return { error: true };
+    return n;
+  }
+  function applyParsed(map) {
+    const unknown = [];
+    const errors = [];
+    let applied = 0;
+    Object.keys(map).forEach(function (name) {
+      const field = byName.get(name);
+      if (!field) { unknown.push(name); return; }
+      const coerced = coerceFile(field, map[name]);
+      if (isErr(coerced)) { errors.push(field.label); return; }
+      values[name] = coerced;
+      applied++;
+    });
+    return { applied: applied, unknown: unknown, errors: errors };
+  }
+  function encodeUtf16LE(str) {
+    const codes = [];
+    for (const ch of str) {
+      const cp = ch.codePointAt(0);
+      if (cp > 0xFFFF) {
+        const u = cp - 0x10000;
+        codes.push(0xD800 + (u >> 10), 0xDC00 + (u & 0x3FF));
+      } else codes.push(cp);
+    }
+    const bytes = new Uint8Array(2 + codes.length * 2);
+    bytes[0] = 0xFF;
+    bytes[1] = 0xFE;
+    codes.forEach(function (c, i) {
+      bytes[2 + i * 2] = c & 0xFF;
+      bytes[3 + i * 2] = c >> 8;
+    });
+    return bytes;
+  }
+  function decodeBytes(u) {
+    if (u.length >= 2 && u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder("utf-16le").decode(u.subarray(2));
+    if (u.length >= 2 && u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder("utf-16be").decode(u.subarray(2));
+    let start = 0;
+    if (u.length >= 3 && u[0] === 0xEF && u[1] === 0xBB && u[2] === 0xBF) start = 3;
+    return new TextDecoder("utf-8").decode(u.subarray(start));
+  }
+  function dumpMeta() {
+    return FIELDS.filter(function (f) { return f.kind !== "heading"; }).map(function (f) {
+      const opt = f.type === "enum" ? f.options.find(function (o) { return o.v === f.def; }) : null;
+      return { name: f.name, type: f.type, def: f.def, enumId: opt ? opt.id : null, colorName: f.colorName || null };
+    });
+  }
+
+  const LIVE = {
+    NANPIN_CNT: function (v) {
+      if (!Number.isInteger(v.NANPIN_CNT)) return "";
+      if (v.NANPIN_CNT < 0) return "0未満では追加しません";
+      return "最初の1本と合わせて最大 " + (v.NANPIN_CNT + 1) + " 本";
+    },
+    entry_cnt: function (v) {
+      if (!Number.isInteger(v.entry_cnt)) return "";
+      if (v.entry_cnt < 0) return "利確のあと、制限なく自動で入り直します";
+      if (v.entry_cnt === 0) return "利確のあと、自動では入りません";
+      return "利確のあと、" + v.entry_cnt + " 回まで自動で入ります";
+    },
+    nanpin_sa: function (v) {
+      if (v.lot_type === 2 && v.nanpin_mode === 1) return "指数計算のときは、この差ではなく最初のロットを毎回足します";
+      return "";
+    },
+    BAI: function (v) {
+      if (v.lot_type !== 0 || !Number.isFinite(v.BAI) || v.BAI === 0) return "";
+      return "残高 10,000 なら " + formatDouble(10000 / v.BAI) + " ロット";
+    },
+    BALANCE_PERCENT: function (v) {
+      if (v.lot_type !== 3 || !Number.isFinite(v.BALANCE_PERCENT)) return "";
+      return "残高 10,000 なら " + formatDouble(v.BALANCE_PERCENT) + " ロット";
+    }
+  };
+
+  function sectionStatus(id) {
+    const v = values;
+    if (id === "lot") {
+      if (v.lot_type === 0) return "ロット = 残高 ÷ " + (Number.isFinite(v.BAI) ? v.BAI : "?");
+      if (v.lot_type === 1) return "最初のロットは " + (Number.isFinite(v.LOTS) ? formatDouble(v.LOTS) : "?");
+      if (v.lot_type === 2) return "ロット = 残高の三乗根 ÷ " + (Number.isFinite(v.SISU_BAI) ? v.SISU_BAI : "?");
+      return "ロット = 残高 × " + (Number.isFinite(v.BALANCE_PERCENT) ? formatDouble(v.BALANCE_PERCENT) : "?") + " ÷ 10000";
+    }
+    if (id === "nanpin") {
+      if (v.nanpin_mode === 0) return "追加ロットは、前回 × " + (Number.isFinite(v.nanpin_bai) ? formatDouble(v.nanpin_bai) : "?");
+      if (v.nanpin_mode === 1) return "追加ロットは、前回 + " + (Number.isFinite(v.nanpin_sa) ? formatDouble(v.nanpin_sa) : "?");
+      return "追加ロットは、回数ごとの指定です";
+    }
+    if (id === "step") {
+      if (v.nanpin_step_mode === 0) return Number.isFinite(v.NANPIN_STEP) ? formatDouble(v.NANPIN_STEP) + " pips 間隔" : "";
+      if (v.nanpin_step_mode === 1) return "回数ごとに幅を指定します";
+      return "時間モードの秒数で追加します";
+    }
+    if (id === "trail" && v.TraillingStop === false) return "オフです。利確は「利確判定金額」を使います";
+    if (id === "sl") return "方式: " + optionLabel(byName.get("SL_Mode"));
+    return "";
+  }
+
+  let showAll = false;
+  let changedOnly = false;
+  let query = "";
+  const shown = new Map();
+
+  function computeShown() {
+    const q = query.trim().toLowerCase();
+    FIELDS.forEach(function (field) {
+      if (field.kind === "heading") return;
+      const modeOn = matchRule(field.when, values);
+      const hay = (field.label + " " + field.name + " " + (field.help || "")).toLowerCase();
+      const matches = !q || hay.indexOf(q) >= 0;
+      let show = matches && (showAll || modeOn || !!q);
+      if (changedOnly && !isDirty(field)) show = false;
+      if (isInvalid(field)) show = true;
+      shown.set(field, show);
+    });
+    FIELDS.forEach(function (field) {
+      if (field.kind !== "heading") return;
+      const any = FIELDS.some(function (f) { return f.group === field.group && f.kind !== "heading" && shown.get(f); });
+      shown.set(field, any);
+    });
+  }
+
+  function fileName() {
+    const el = typeof document !== "undefined" ? document.getElementById("filename") : null;
+    let n = (el && el.value.trim()) || "alpaca_7.set";
+    n = n.replace(/[\\/:*?"<>|]/g, "_");
+    if (!/\.set$/i.test(n)) n += ".set";
+    return n;
+  }
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 3400);
+  }
+  function showBanner(html) {
+    const el = document.getElementById("banner");
+    if (!html) { el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.innerHTML = html;
+  }
+
+  let saveTimer = 0;
+  function persist() {
+    try {
+      const data = {};
+      FIELDS.forEach(function (f) {
+        if (f.kind === "heading") return;
+        const v = values[f.name];
+        data[f.name] = (typeof v === "number" && !Number.isFinite(v)) ? null : v;
+      });
+      localStorage.setItem(STORE_KEY, JSON.stringify({ file: fileName(), data: data }));
+    } catch (e) { /* 保存できない環境では、SETのダウンロードだけ使う */ }
+  }
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 200);
+  }
+  function restoreStore() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.data) return false;
+      if (saved.file && document.getElementById("filename")) document.getElementById("filename").value = saved.file;
+      FIELDS.forEach(function (f) {
+        if (f.kind === "heading" || !Object.prototype.hasOwnProperty.call(saved.data, f.name)) return;
+        const rawValue = saved.data[f.name];
+        if (f.type === "bool") values[f.name] = rawValue === true;
+        else if (f.type === "string") values[f.name] = typeof rawValue === "string" ? rawValue : f.def;
+        else if (f.type === "color") values[f.name] = (typeof rawValue === "string" && /^#[0-9a-fA-F]{6}$/.test(rawValue)) ? rawValue.toLowerCase() : f.def;
+        else if (f.type === "enum") {
+          const n = Number(rawValue);
+          values[f.name] = f.options.some(function (o) { return o.v === n; }) ? n : f.def;
+        } else if (rawValue == null || !Number.isFinite(Number(rawValue))) values[f.name] = NaN;
+        else if (f.type === "int" && !Number.isInteger(Number(rawValue))) values[f.name] = f.def;
+        else values[f.name] = Number(rawValue);
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function fillField(field) {
+    if (field.widget === "cards") {
+      document.querySelectorAll('input[name="' + field.name + '"]').forEach(function (r) {
+        r.checked = Number(r.value) === values[field.name];
+      });
+      return;
+    }
+    const el = document.getElementById("f_" + field.name);
+    if (!el) return;
+    if (field.type === "bool") el.checked = values[field.name] === true;
+    else if (field.type === "color") {
+      el.value = values[field.name];
+      const hex = document.getElementById("hex_" + field.name);
+      if (hex && document.activeElement !== hex) hex.value = values[field.name];
+    } else if (field.type === "int" || field.type === "double") {
+      if (document.activeElement !== el) el.value = Number.isFinite(values[field.name]) ? String(values[field.name]) : "";
+    } else el.value = values[field.name];
+  }
+  function fillControls() {
+    FIELDS.forEach(function (f) { if (f.kind !== "heading") fillField(f); });
+  }
+
+  function updateDynamic() {
+    computeShown();
+    let visibleInputs = 0;
+    FIELDS.forEach(function (field) {
+      const el = field.el;
+      if (!el) return;
+      const show = shown.get(field);
+      el.classList.toggle("is-hidden", !show);
+      if (field.kind === "heading") return;
+      if (show) visibleInputs++;
+      const modeOn = matchRule(field.when, values);
+      const idle = !!(field.idleWhen && matchRule(field.idleWhen, values));
+      el.classList.toggle("dirty", isDirty(field));
+      el.classList.toggle("invalid", isInvalid(field));
+      el.classList.toggle("idle", modeOn && idle);
+      const unused = el.querySelector(".unused-badge");
+      const idleBadge = el.querySelector(".idle-badge");
+      if (unused) unused.hidden = modeOn;
+      if (idleBadge) {
+        idleBadge.hidden = !modeOn || !idle;
+        idleBadge.textContent = field.idleText || "いまは使われません";
+      }
+      const live = el.querySelector(".live");
+      if (live) live.textContent = LIVE[field.name] ? LIVE[field.name](values) : "";
+      if (field.type === "bool") {
+        const text = el.querySelector(".switch-text");
+        if (text) text.textContent = values[field.name] ? "オン" : "オフ";
+      }
+      if (field.type === "color") {
+        const mql = el.querySelector(".mql");
+        const hex = document.getElementById("hex_" + field.name);
+        if (hex && document.activeElement !== hex && /^#[0-9a-f]{6}$/.test(values[field.name] || "")) hex.value = values[field.name];
+        if (mql) mql.textContent = /^#[0-9a-f]{6}$/.test(values[field.name] || "") ? "MT5: " + hexToMql(values[field.name]) : "";
+      }
+    });
+    SECTIONS.forEach(function (sec) {
+      const box = document.getElementById("sec-" + sec.id);
+      const any = FIELDS.some(function (f) { return f.section === sec.id && f.kind !== "heading" && shown.get(f); });
+      const wasHidden = box.classList.contains("is-hidden");
+      box.classList.toggle("is-hidden", !any);
+      if (wasHidden && any) {
+        box.classList.remove("just-shown");
+        void box.offsetWidth;
+        box.classList.add("just-shown");
+      }
+      const st = box.querySelector(".status");
+      if (st) st.textContent = any ? sectionStatus(sec.id) : "";
+      const btn = document.querySelector('#nav button[data-sec="' + sec.id + '"]');
+      if (btn) {
+        btn.classList.toggle("is-hidden", !any);
+        const count = FIELDS.filter(function (f) { return f.section === sec.id && f.kind !== "heading" && shown.get(f); }).length;
+        btn.querySelector(".n").textContent = String(count);
+      }
+    });
+    document.getElementById("dirty").textContent = String(FIELDS.filter(function (f) { return f.kind !== "heading" && isDirty(f); }).length);
+    document.getElementById("empty").classList.toggle("show", visibleInputs === 0);
+    const chips = document.getElementById("chips");
+    chips.innerHTML = "";
+    [
+      ["ロット", "lot_type"],
+      ["ナンピン", "nanpin_mode"],
+      ["間隔", "nanpin_step_mode"],
+      ["方向", "entry_type"],
+      ["損切り", "SL_Mode"],
+      ["トレール", null]
+    ].forEach(function (row) {
+      const span = document.createElement("span");
+      span.className = "chip";
+      const b = document.createElement("b");
+      b.textContent = row[0] + " ";
+      span.appendChild(b);
+      span.appendChild(document.createTextNode(row[1] ? optionLabel(byName.get(row[1])) : (values.TraillingStop ? "オン" : "オフ")));
+      chips.appendChild(span);
+    });
+    const preview = document.getElementById("preview");
+    if (preview.open) document.getElementById("preview-body").textContent = buildSetText().text;
+  }
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function render() {
+    const nav = document.getElementById("nav");
+    const root = document.getElementById("sections");
+    SECTIONS.forEach(function (sec) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.sec = sec.id;
+      btn.appendChild(document.createTextNode(sec.title + " "));
+      btn.appendChild(el("span", "n", "0"));
+      btn.addEventListener("click", function () {
+        const target = document.getElementById("sec-" + sec.id);
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      nav.appendChild(btn);
+
+      const box = el("section", "section");
+      box.id = "sec-" + sec.id;
+      box.appendChild(el("h2", null, sec.title));
+      box.appendChild(el("p", "lead", sec.lead));
+      box.appendChild(el("p", "status", ""));
+      const grid = el("div", "grid");
+      FIELDS.filter(function (f) { return f.section === sec.id; }).forEach(function (field) {
+        if (field.kind === "heading") {
+          const h = el("h3", "h3", field.text);
+          field.el = h;
+          grid.appendChild(h);
+          return;
+        }
+        const card = el("div", "field" + (field.wide ? " wide" : ""));
+        field.el = card;
+        const row = el("div", "label-row");
+        if (field.widget === "cards") row.appendChild(el("span", "lab", field.label));
+        else {
+          const lab = el("label", null, field.label);
+          lab.htmlFor = "f_" + field.name;
+          row.appendChild(lab);
+        }
+        row.appendChild(el("code", null, field.name));
+        card.appendChild(row);
+        card.appendChild(control(field));
+        if (field.help) card.appendChild(el("p", "help", field.help));
+        card.appendChild(el("p", "live", ""));
+        const unused = el("span", "badge unused-badge", "このモードでは使われません");
+        unused.hidden = true;
+        const idle = el("span", "badge idle-badge", field.idleText || "");
+        idle.hidden = true;
+        card.appendChild(unused);
+        card.appendChild(idle);
+        const reset = el("button", "field-reset", "この項目だけ初期値に戻す");
+        reset.type = "button";
+        reset.dataset.reset = field.name;
+        card.appendChild(reset);
+        grid.appendChild(card);
+      });
+      box.appendChild(grid);
+      root.appendChild(box);
+    });
+    document.getElementById("count").textContent = String(FIELDS.filter(function (f) { return f.kind !== "heading"; }).length);
+  }
+  function control(field) {
+    if (field.widget === "cards") {
+      const wrap = el("div", "choices");
+      wrap.setAttribute("role", "radiogroup");
+      wrap.setAttribute("aria-label", field.label);
+      field.options.forEach(function (o) {
+        const lab = el("label", "choice");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = field.name;
+        input.value = String(o.v);
+        input.checked = o.v === field.def;
+        lab.appendChild(input);
+        const text = el("span", "t");
+        text.appendChild(el("span", null, o.label));
+        if (o.note) text.appendChild(el("small", null, o.note));
+        lab.appendChild(text);
+        wrap.appendChild(lab);
+      });
+      return wrap;
+    }
+    if (field.type === "bool") {
+      const lab = el("label", "switch");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.id = "f_" + field.name;
+      input.checked = field.def === true;
+      lab.appendChild(input);
+      lab.appendChild(el("span", "track"));
+      lab.appendChild(el("span", "switch-text", field.def ? "オン" : "オフ"));
+      return lab;
+    }
+    if (field.type === "enum") {
+      const sel = document.createElement("select");
+      sel.id = "f_" + field.name;
+      field.options.forEach(function (o) {
+        const opt = document.createElement("option");
+        opt.value = String(o.v);
+        opt.textContent = o.label;
+        opt.selected = o.v === field.def;
+        sel.appendChild(opt);
+      });
+      return sel;
+    }
+    if (field.type === "color") {
+      const wrap = el("div", "color-row");
+      const input = document.createElement("input");
+      input.type = "color";
+      input.id = "f_" + field.name;
+      input.value = field.def;
+      const hex = document.createElement("input");
+      hex.type = "text";
+      hex.className = "hex";
+      hex.id = "hex_" + field.name;
+      hex.value = field.def;
+      hex.maxLength = 7;
+      hex.spellcheck = false;
+      hex.setAttribute("aria-label", field.label + "のカラーコード");
+      wrap.appendChild(input);
+      wrap.appendChild(hex);
+      wrap.appendChild(el("span", "mql", "MT5: " + hexToMql(field.def)));
+      return wrap;
+    }
+    const input = document.createElement("input");
+    input.type = field.type === "string" ? "text" : "number";
+    input.id = "f_" + field.name;
+    input.value = String(field.def);
+    if (field.type !== "string") {
+      input.step = String(field.step);
+      input.inputMode = field.type === "int" ? "numeric" : "decimal";
+    }
+    input.spellcheck = false;
+    input.autocomplete = "off";
+    return input;
+  }
+
+  function onEdit(e) {
+    const t = e.target;
+    if (t.id && t.id.indexOf("hex_") === 0) {
+      const name = t.id.slice(4);
+      const v = t.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+        values[name] = v.toLowerCase();
+        document.getElementById("f_" + name).value = values[name];
+      }
+      updateDynamic();
+      scheduleSave();
+      return;
+    }
+    const name = t.name || (t.id && t.id.indexOf("f_") === 0 ? t.id.slice(2) : "");
+    const field = byName.get(name);
+    if (!field) return;
+    if (field.type === "bool") values[name] = t.checked;
+    else if (field.type === "enum") values[name] = Number(t.value);
+    else if (field.type === "color") values[name] = String(t.value).toLowerCase();
+    else if (field.type === "int" || field.type === "double") values[name] = t.value.trim() === "" ? NaN : Number(t.value);
+    else values[name] = t.value;
+    updateDynamic();
+    scheduleSave();
+    showBanner("");
+  }
+
+  function reportBuildErrors(errors) {
+    const buttons = errors.map(function (f) {
+      return '<button type="button" class="link" data-jump="' + f.name + '">' + f.label + "</button>";
+    }).join("、");
+    showBanner("数値または色が未入力の項目があります: " + buttons);
+    const first = errors[0].el;
+    if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  function saveSet() {
+    const built = buildSetText();
+    if (built.errors.length) { updateDynamic(); reportBuildErrors(built.errors); return; }
+    const name = fileName();
+    const bytes = encodeUtf16LE(built.text);
+    const blob = new Blob([bytes], { type: "application/octet-stream" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+    showBanner("");
+    toast(name + " を保存しました。MT5のパラメータ読み込みで使えます。");
+    persist();
+  }
+  function readSetFile(file) {
+    if (!file) return;
+    if (file.size > 2000000) { toast("ファイルが大きすぎます"); return; }
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const text = decodeBytes(new Uint8Array(reader.result));
+        const parsed = parseSet(text);
+        const keys = Object.keys(parsed);
+        if (!keys.length) { toast("設定項目が見つかりませんでした"); return; }
+        const result = applyParsed(parsed);
+        fillControls();
+        updateDynamic();
+        persist();
+        const base = file.name || "alpaca_7.set";
+        if (/\.set$/i.test(base)) document.getElementById("filename").value = base;
+        let msg = result.applied + " 項目を読み込みました";
+        if (result.unknown.length || result.errors.length) {
+          const bits = [];
+          if (result.unknown.length) bits.push("不明 " + result.unknown.length + " 件は飛ばしました");
+          if (result.errors.length) bits.push("不正 " + result.errors.length + " 件は飛ばしました");
+          msg += "。" + bits.join("、");
+          showBanner(msg);
+        } else showBanner("");
+        toast(msg);
+      } catch (err) {
+        toast("このファイルは読めませんでした");
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function mount() {
+    render();
+    const restored = restoreStore();
+    fillControls();
+    updateDynamic();
+    if (restored) toast("前回の入力を復元しました");
+
+    const main = document.getElementById("sections");
+    main.addEventListener("input", onEdit);
+    main.addEventListener("change", function (e) {
+      if (e.target.matches("select, input[type=checkbox], input[type=radio]")) onEdit(e);
+    });
+    main.addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-reset]");
+      if (!btn) return;
+      const field = byName.get(btn.dataset.reset);
+      values[field.name] = field.def;
+      fillField(field);
+      updateDynamic();
+      scheduleSave();
+    });
+    document.getElementById("banner").addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-jump]");
+      if (!btn) return;
+      const field = byName.get(btn.dataset.jump);
+      if (field && field.el) field.el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    document.getElementById("search").addEventListener("input", function (e) {
+      query = e.target.value;
+      updateDynamic();
+    });
+    document.getElementById("show-all").addEventListener("change", function (e) {
+      showAll = e.target.checked;
+      updateDynamic();
+    });
+    document.getElementById("changed-only").addEventListener("change", function (e) {
+      changedOnly = e.target.checked;
+      updateDynamic();
+    });
+    document.getElementById("filename").addEventListener("input", scheduleSave);
+    document.getElementById("btn-save").addEventListener("click", saveSet);
+    document.getElementById("btn-reset").addEventListener("click", function () {
+      if (!confirm("すべての項目を、EAの初期値に戻します。")) return;
+      resetValues();
+      fillControls();
+      updateDynamic();
+      persist();
+      showBanner("");
+      toast("初期値に戻しました");
+    });
+    document.getElementById("btn-demo").addEventListener("click", function () {
+      if (!confirm("使い方マニュアルの「最初に試す設定例」を入れます。等幅 20 pips、利確後の自動エントリーなし、損切りは合計 3,000 です。ほかの項目は初期値に戻ります。")) return;
+      resetValues();
+      values.NANPIN_STEP = 20;
+      values.entry_cnt = 0;
+      values.SL_Mode = 1;
+      values.SL_Amount = 3000;
+      fillControls();
+      updateDynamic();
+      persist();
+      showBanner("");
+      toast("試す設定例を入れました");
+    });
+    document.getElementById("file").addEventListener("change", function (e) {
+      readSetFile(e.target.files && e.target.files[0]);
+      e.target.value = "";
+    });
+    document.getElementById("preview").addEventListener("toggle", function () {
+      if (document.getElementById("preview").open) document.getElementById("preview-body").textContent = buildSetText().text;
+    });
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {
+        e.preventDefault();
+        saveSet();
+      }
+    });
+    document.addEventListener("wheel", function (e) {
+      const t = e.target;
+      if (t && t.matches && t.matches('input[type="number"]') && document.activeElement === t) t.blur();
+    }, { passive: true });
+
+    let dragDepth = 0;
+    const drop = document.getElementById("drop");
+    function hasFiles(e) {
+      return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, "Files") >= 0;
+    }
+    document.addEventListener("dragenter", function (e) {
+      if (!hasFiles(e)) return;
+      dragDepth++;
+      drop.hidden = false;
+      e.preventDefault();
+    });
+    document.addEventListener("dragover", function (e) { if (hasFiles(e)) e.preventDefault(); });
+    document.addEventListener("dragleave", function () {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) drop.hidden = true;
+    });
+    document.addEventListener("drop", function (e) {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      drop.hidden = true;
+      readSetFile(e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+
+    const obs = new IntersectionObserver(function (entries) {
+      const hit = entries.filter(function (en) { return en.isIntersecting; }).sort(function (a, b) { return b.intersectionRatio - a.intersectionRatio; })[0];
+      if (!hit) return;
+      const id = hit.target.id.replace(/^sec-/, "");
+      document.querySelectorAll("#nav button").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.sec === id);
+      });
+    }, { rootMargin: "-30% 0px -55% 0px", threshold: [0.15] });
+    SECTIONS.forEach(function (sec) { obs.observe(document.getElementById("sec-" + sec.id)); });
+  }
+
+  window.__alpacaSet = {
+    FIELDS: FIELDS,
+    values: values,
+    buildSetText: buildSetText,
+    parseSet: parseSet,
+    applyParsed: applyParsed,
+    resetValues: resetValues,
+    encodeUtf16LE: encodeUtf16LE,
+    decodeBytes: decodeBytes,
+    hexToMql: hexToMql,
+    mqlToHex: mqlToHex,
+    formatDouble: formatDouble,
+    dumpMeta: dumpMeta
+  };
+  if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", mount);
+})();
+</script>
+</body>
+</html>
